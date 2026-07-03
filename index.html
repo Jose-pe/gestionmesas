@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Control y Distribución de Mesas (Bootstrap 5)</title>
+    <!-- Bootstrap 5 CSS para diseño responsivo y estructurado -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome para iconos limpios y profesionales -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts para tipografía de sistema moderno -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Estilos base y variables personalizadas de tema oscuro premium */
+        :root {
+            --bs-body-bg: #0b0f19;
+            --theme-slate-900: #111827;
+            --theme-slate-950: #030712;
+            --theme-border-color: #1f2937;
+            --accent-amber: #f59e0b;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bs-body-bg);
+            color: #f8fafc;
+        }
+
+        /* Patrón de cuadrícula tipo plano arquitectónico */
+        .floorplan-grid {
+            background-color: var(--theme-slate-900);
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 20px 20px;
+            position: relative;
+        }
+
+        /* Sombras personalizadas de profundidad */
+        .table-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Transición suave para cambios de estado */
+        .transition-state {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Ajustes específicos de barra lateral y scroll */
+        .custom-sidebar {
+            background-color: var(--theme-slate-950);
+            border-right: 1px solid var(--theme-border-color);
+            width: 260px;
+        }
+
+        .custom-detail-sidebar {
+            background-color: var(--theme-slate-950);
+            border-left: 1px solid var(--theme-border-color);
+            width: 380px;
+        }
+
+        /* Scrollbar personalizado */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111827;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
+
+        /* Clases de dimensionamiento para las mesas en el mapa */
+        .table-size-sm {
+            width: 64px;
+            height: 64px;
+            font-size: 11px;
+        }
+        .table-size-md {
+            width: 80px;
+            height: 80px;
+            font-size: 11px;
+        }
+        .table-size-lg {
+            width: 110px;
+            height: 110px;
+            font-size: 13px;
+        }
+        .table-size-xl {
+            width: 140px;
+            height: 140px;
+            font-size: 14px;
+        }
+
+        /* Estados de colores de las mesas */
+        .status-disponible {
+            background-color: rgba(16, 185, 129, 0.12) !important;
+            border-color: rgba(16, 185, 129, 0.5) !important;
+            color: #34d399 !important;
+        }
+        .status-disponible:hover {
+            background-color: rgba(16, 185, 129, 0.22) !important;
+        }
+
+        .status-ocupada {
+            background-color: rgba(244, 63, 94, 0.12) !important;
+            border-color: rgba(244, 63, 94, 0.5) !important;
+            color: #f43f5e !important;
+        }
+        .status-ocupada:hover {
+            background-color: rgba(244, 63, 94, 0.22) !important;
+        }
+
+        .status-reservada {
+            background-color: rgba(245, 158, 11, 0.12) !important;
+            border-color: rgba(245, 158, 11, 0.5) !important;
+            color: #f59e0b !important;
+        }
+        .status-reservada:hover {
+            background-color: rgba(245, 158, 11, 0.22) !important;
+        }
+
+        .status-mantenimiento {
+            background-color: rgba(100, 116, 139, 0.15) !important;
+            border-color: rgba(100, 116, 139, 0.5) !important;
+            color: #94a3b8 !important;
+        }
+        .status-mantenimiento:hover {
+            background-color: rgba(100, 116, 139, 0.25) !important;
+        }
+
+        /* Estilo para mesa seleccionada */
+        .table-selected-ring {
+            outline: 4px solid #f59e0b;
+            outline-offset: 2px;
+            transform: scale(1.05);
+            z-index: 10;
+        }
+
+        /* Cursor de arrastre */
+        .cursor-grab {
+            cursor: grab;
+        }
+        .cursor-grabbing {
+            cursor: grabbing !important;
+        }
+
+        /* Quitar interactividad nativa de números */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="overflow-hidden vh-100 d-flex">
+
+    <!-- BARRA LATERAL DE NAVEGACIÓN PRINCIPAL -->
+    <aside class="custom-sidebar d-flex flex-column justify-content-between flex-shrink-0">
+        <div>
+            <!-- Header de Marca/Restaurante -->
+            <div class="p-4 border-bottom border-secondary border-opacity-25 d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center justify-content-center bg-gradient rounded-3 text-dark font-weight-bold" 
+                     style="width: 40px; height: 40px; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 4px 15px rgba(245, 158, 11, 0.25);">
+                    <i class="fa-solid fa-utensils fs-5 text-dark"></i>
+                </div>
+                <div>
+                    <h1 class="h6 mb-0 fw-bold text-white leading-none">Il Olivo</h1>
+                    <span class="text-xs text-warning fw-medium" style="font-size: 11px;">Panel de Control</span>
+                </div>
+            </div>
+
+            <!-- Enlaces de navegación -->
+            <nav class="p-3 d-flex flex-column gap-1">
+                <a href="#" class="nav-link d-flex align-items-center gap-3 px-3 py-2.5 rounded-3 text-secondary hover-link">
+                    <i class="fa-solid fa-chart-pie fs-5" style="width: 24px;"></i>
+                    <span class="small fw-medium">Resumen Diario</span>
+                </a>
+                <a href="#" class="nav-link d-flex align-items-center gap-3 px-3 py-2.5 rounded-3 text-warning bg-warning bg-opacity-10 fw-semibold">
+                    <i class="fa-solid fa-layer-group fs-5" style="width: 24px;"></i>
+                    <span class="small">Distribución de Mesas</span>
+                </a>
+                <a href="#" class="nav-link d-flex align-items-center gap-3 px-3 py-2.5 rounded-3 text-secondary hover-link">
+                    <i class="fa-solid fa-calendar-check fs-5" style="width: 24px;"></i>
+                    <span class="small fw-medium">Reservas</span>
+                    <span class="ms-auto badge bg-warning text-dark rounded-pill fw-bold" style="font-size: 10px;">12</span>
+                </a>
+                <a href="#" class="nav-link d-flex align-items-center gap-3 px-3 py-2.5 rounded-3 text-secondary hover-link">
+                    <i class="fa-solid fa-clock fs-5" style="width: 24px;"></i>
+                    <span class="small fw-medium">Horarios y Turnos</span>
+                </a>
+                <a href="#" class="nav-link d-flex align-items-center gap-3 px-3 py-2.5 rounded-3 text-secondary hover-link">
+                    <i class="fa-solid fa-users fs-5" style="width: 24px;"></i>
+                    <span class="small fw-medium">Clientes</span>
+                </a>
+                <a href="#" class="nav-link d-flex align-items-center gap-3 px-3 py-2.5 rounded-3 text-secondary hover-link">
+                    <i class="fa-solid fa-sliders fs-5" style="width: 24px;"></i>
+                    <span class="small fw-medium">Configuración</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Perfil de usuario en la parte inferior -->
+        <div class="p-3 border-top border-secondary border-opacity-25">
+            <div class="d-flex align-items-center gap-3 p-2 bg-dark bg-opacity-25 rounded-3 border border-secondary border-opacity-25">
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=100" alt="Avatar" class="rounded-2 object-fit-cover" style="width: 40px; height: 40px;">
+                <div class="flex-grow-1 min-w-0">
+                    <h4 class="small fw-bold text-white mb-0 text-truncate">Sofía Torres</h4>
+                    <p class="text-secondary mb-0 text-truncate" style="font-size: 11px;">Maitre / Admin</p>
+                </div>
+                <button class="btn btn-link p-0 text-secondary hover-danger ms-auto">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="flex-grow-1 d-flex flex-column min-w-0 bg-opacity-50" style="background-color: #0b0f19;">
+        
+        <!-- BARRA SUPERIOR (HEADER) -->
+        <header class="d-flex align-items-center justify-content-between px-4 border-bottom border-secondary border-opacity-25 bg-dark bg-opacity-20 flex-shrink-0" style="height: 64px;">
+            <div class="d-flex align-items-center gap-3">
+                <h2 class="h5 mb-0 fw-bold text-white">Gestor de Distribución</h2>
+                <!-- Indicador del estado actual del restaurante -->
+                <span class="badge d-inline-flex align-items-center gap-2 bg-success bg-opacity-10 text-success border border-success border-opacity-25 py-1 px-2 rounded-pill font-semibold" style="font-size: 11px;">
+                    <span class="spinner-grow spinner-grow-sm text-success" role="status" style="width: 8px; height: 8px;"></span>
+                    Servicio Activo
+                </span>
+            </div>
+
+            <!-- Acciones de cabecera -->
+            <div class="d-flex align-items-center gap-3">
+                <!-- Selector de Turno de Servicio -->
+                <div class="d-flex gap-1 bg-black bg-opacity-40 p-1 rounded-3 border border-secondary border-opacity-25">
+                    <button id="btn-lunch" onclick="setShift('almuerzo')" class="btn btn-sm btn-warning text-dark fw-semibold py-1 px-3 rounded-2">
+                        <i class="fa-solid fa-sun me-1"></i>Almuerzo
+                    </button>
+                    <button id="btn-dinner" onclick="setShift('cena')" class="btn btn-sm text-secondary hover-white py-1 px-3 rounded-2 border-0">
+                        <i class="fa-solid fa-moon me-1"></i>Cena
+                    </button>
+                </div>
+
+                <!-- Fecha y Hora Actual simulada -->
+                <div class="text-end text-xs d-none d-sm-block">
+                    <div class="fw-semibold text-white small" id="current-date">Sábado, 15 Noviembre</div>
+                    <div class="text-secondary" style="font-size: 11px;" id="current-time">Turno actual: 13:00 - 16:30</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- SUBPANEL DE FILTROS Y CONTROLES DE VISTA -->
+        <section class="p-3 bg-dark bg-opacity-10 border-bottom border-secondary border-opacity-25 d-flex flex-wrap gap-3 align-items-center justify-content-between flex-shrink-0">
+            <!-- Pestañas de Zonas -->
+            <div class="btn-group p-1 bg-dark rounded-3 border border-secondary border-opacity-25" role="group">
+                <button onclick="setZone('salon')" id="zone-salon" class="btn btn-sm btn-secondary active text-white fw-semibold rounded-2 py-2 px-3 border-0">
+                    <i class="fa-solid fa-couch me-2"></i>Salón Principal
+                </button>
+                <button onclick="setZone('terraza')" id="zone-terraza" class="btn btn-sm text-secondary hover-white fw-semibold rounded-2 py-2 px-3 border-0">
+                    <i class="fa-solid fa-umbrella-beach me-2"></i>Terraza Exterior
+                </button>
+                <button onclick="setZone('barra')" id="zone-barra" class="btn btn-sm text-secondary hover-white fw-semibold rounded-2 py-2 px-3 border-0">
+                    <i class="fa-solid fa-glass-cheers me-2"></i>Barra de Bebidas
+                </button>
+            </div>
+
+            <!-- Buscador y Vista Toggles -->
+            <div class="d-flex align-items-center gap-2">
+                <!-- Filtros Rápidos de Estado -->
+                <select id="filter-status" onchange="filterTables()" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-50 rounded-3 py-2 px-3" style="width: 170px;">
+                    <option value="todos">Todos los estados</option>
+                    <option value="disponible">Disponible</option>
+                    <option value="ocupada">Ocupada</option>
+                    <option value="reservada">Reservada</option>
+                    <option value="mantenimiento">Mantenimiento</option>
+                </select>
+
+                <!-- Alternar entre Plano y Lista -->
+                <div class="btn-group p-1 bg-dark rounded-3 border border-secondary border-opacity-25" role="group">
+                    <button onclick="switchView('map')" id="view-map-btn" class="btn btn-sm btn-warning text-dark border-0 p-2 rounded-2" title="Vista de Plano">
+                        <i class="fa-solid fa-map"></i>
+                    </button>
+                    <button onclick="switchView('list')" id="view-list-btn" class="btn btn-sm text-secondary hover-white border-0 p-2 rounded-2" title="Vista de Lista">
+                        <i class="fa-solid fa-list-ul"></i>
+                    </button>
+                </div>
+
+                <!-- Botón de Añadir Mesa -->
+                <button onclick="addNewTable()" class="btn btn-warning text-dark fw-bold px-3 py-2 rounded-3 d-flex align-items-center gap-2" style="background: linear-gradient(135deg, #f59e0b, #d97706); border: 0; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.15);">
+                    <i class="fa-solid fa-plus"></i> Añadir Mesa
+                </button>
+            </div>
+        </section>
+
+        <!-- AREA DE CONTENIDO SPLIT: MAPA/LISTA + BARRA DE DETALLE LATERAL -->
+        <div class="flex-grow-1 d-flex min-h-0 position-relative">
+            
+            <!-- VISTA DEL PLANO DEL RESTAURANTE (Interactive Map Canvas) -->
+            <div id="view-map" class="flex-grow-1 overflow-auto p-4 d-flex align-items-center justify-content-center floorplan-grid select-none position-relative transition-state">
+                <!-- Elementos Estructurales del Restaurante de fondo (Decorativos de plano) -->
+                <div class="position-absolute top-0 start-0 m-4 text-uppercase tracking-widest fw-bold text-secondary border-start border-2 border-secondary border-opacity-50 ps-3 py-1" style="font-size: 11px;">Zona de Acceso / Recepción</div>
+                <div class="position-absolute bottom-0 end-0 m-4 text-uppercase tracking-widest fw-bold text-secondary border-end border-2 border-secondary border-opacity-50 pe-3 py-1 text-end" style="font-size: 11px;">Acceso a Cocina y Baños</div>
+
+                <!-- El contenedor del plano físico -->
+                <div id="floor-container" class="bg-dark bg-opacity-40 rounded-4 border border-secondary border-opacity-25 position-relative overflow-hidden shadow-lg" style="width: 900px; height: 500px;">
+                    
+                    <!-- Barra decorativa para simular barra física -->
+                    <div id="visual-decor-bar" class="position-absolute top-0 end-25 bg-secondary bg-opacity-25 border-bottom border-start border-secondary border-opacity-50 d-flex align-items-center justify-content-center font-bold tracking-wider rounded-bottom text-secondary" style="width: 48px; height: 96px; font-size: 10px; right: 25%;">
+                        <span class="text-center" style="writing-mode: vertical-lr; transform: rotate(180deg);">BARRA</span>
+                    </div>
+
+                    <!-- Dibujo de Cocina física en el plano -->
+                    <div id="visual-decor-kitchen" class="position-absolute bottom-0 start-50 translate-middle-x bg-secondary bg-opacity-25 border-top border-start border-end border-secondary border-opacity-50 d-flex align-items-center justify-content-center font-bold tracking-wider rounded-top text-secondary px-3" style="height: 40px; font-size: 10px;">
+                        PASE COCINA
+                    </div>
+
+                    <!-- Renderización Dinámica de las Mesas -->
+                    <div id="interactive-map" class="position-absolute h-100 w-100"></div>
+                </div>
+            </div>
+
+            <!-- VISTA ALTERNATIVA EN TABLA/LISTA -->
+            <div id="view-list" class="flex-grow-1 overflow-y-auto p-4 d-none transition-state">
+                <div class="max-w-4xl mx-auto bg-dark bg-opacity-50 rounded-4 border border-secondary border-opacity-25 overflow-hidden shadow-lg">
+                    <table class="table table-dark table-hover mb-0 align-middle">
+                        <thead>
+                            <tr class="bg-dark text-secondary text-uppercase tracking-wider" style="font-size: 11px;">
+                                <th class="py-3 px-4 fw-semibold border-secondary border-opacity-25">Mesa</th>
+                                <th class="py-3 px-4 fw-semibold border-secondary border-opacity-25">Zona</th>
+                                <th class="py-3 px-4 fw-semibold border-secondary border-opacity-25">Capacidad</th>
+                                <th class="py-3 px-4 fw-semibold border-secondary border-opacity-25">Forma</th>
+                                <th class="py-3 px-4 fw-semibold border-secondary border-opacity-25">Estado Actual</th>
+                                <th class="py-3 px-4 fw-semibold text-end border-secondary border-opacity-25">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="list-tables-body" class="text-light">
+                            <!-- Inyectado dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PANEL LATERAL DERECHO (Detalles de la Mesa Seleccionada) -->
+            <aside class="custom-detail-sidebar d-flex flex-column justify-content-between flex-shrink-0 overflow-y-auto">
+                <div class="p-4 space-y-4">
+                    <!-- Cabecera del Panel Detalle -->
+                    <div class="d-flex align-items-center justify-content-between border-bottom border-secondary border-opacity-25 pb-3 mb-4">
+                        <div>
+                            <h3 class="h6 fw-bold text-white mb-1">Ficha de Configuración</h3>
+                            <p class="text-secondary mb-0" style="font-size: 11px;">Edita parámetros en tiempo real</p>
+                        </div>
+                        <span class="badge bg-dark border border-secondary border-opacity-50 text-secondary py-1 px-2 rounded">ID Único</span>
+                    </div>
+
+                    <!-- Vista si no hay mesa seleccionada -->
+                    <div id="empty-state-sidebar" class="py-5 text-center">
+                        <div class="rounded-circle bg-dark border border-secondary border-opacity-25 d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 64px; height: 64px;">
+                            <i class="fa-solid fa-hand-pointer text-secondary fs-4"></i>
+                        </div>
+                        <p class="small text-secondary mx-auto" style="max-width: 200px;">Selecciona una mesa en el plano para editar sus propiedades.</p>
+                    </div>
+
+                    <!-- Formulario de Edición (Oculto inicialmente) -->
+                    <div id="editor-form-sidebar" class="d-none">
+                        <!-- Identificador Principal de la Mesa -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <label class="form-label text-uppercase text-secondary fw-semibold mb-2" style="font-size: 11px;">Etiqueta/No.</label>
+                                <input type="text" id="edit-table-number" oninput="saveLiveChanges()" class="form-control bg-dark text-light border-secondary border-opacity-50 rounded-3 py-2 fw-bold">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label text-uppercase text-secondary fw-semibold mb-2" style="font-size: 11px;">Comensales Máx.</label>
+                                <div class="input-group bg-dark border border-secondary border-opacity-50 rounded-3 overflow-hidden">
+                                    <button onclick="adjustCapacity(-1)" class="btn btn-dark border-0 px-2.5 py-2 text-secondary hover-white"><i class="fa-solid fa-minus fs-6"></i></button>
+                                    <input type="number" id="edit-table-capacity" min="1" max="12" readonly class="form-control bg-transparent border-0 text-center text-white fw-bold py-2 shadow-none">
+                                    <button onclick="adjustCapacity(1)" class="btn btn-dark border-0 px-2.5 py-2 text-secondary hover-white"><i class="fa-solid fa-plus fs-6"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Estado de la Mesa -->
+                        <div class="mb-4">
+                            <label class="form-label text-uppercase text-secondary fw-semibold mb-2" style="font-size: 11px;">Estado de la Mesa</label>
+                            <div class="row g-2" id="status-button-group">
+                                <div class="col-6">
+                                    <button onclick="setTableStatus('disponible')" id="status-btn-disponible" class="btn btn-dark w-100 border-secondary border-opacity-25 rounded-3 text-start py-2.5 px-3 d-flex align-items-center gap-2 small">
+                                        <span class="rounded-circle bg-success" style="width: 10px; height: 10px; display: inline-block;"></span>
+                                        Disponible
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button onclick="setTableStatus('ocupada')" id="status-btn-ocupada" class="btn btn-dark w-100 border-secondary border-opacity-25 rounded-3 text-start py-2.5 px-3 d-flex align-items-center gap-2 small">
+                                        <span class="rounded-circle bg-danger" style="width: 10px; height: 10px; display: inline-block;"></span>
+                                        Ocupada
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button onclick="setTableStatus('reservada')" id="status-btn-reservada" class="btn btn-dark w-100 border-secondary border-opacity-25 rounded-3 text-start py-2.5 px-3 d-flex align-items-center gap-2 small">
+                                        <span class="rounded-circle bg-warning" style="width: 10px; height: 10px; display: inline-block;"></span>
+                                        Reservada
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button onclick="setTableStatus('mantenimiento')" id="status-btn-mantenimiento" class="btn btn-dark w-100 border-secondary border-opacity-25 rounded-3 text-start py-2.5 px-3 d-flex align-items-center gap-2 small">
+                                        <span class="rounded-circle bg-secondary" style="width: 10px; height: 10px; display: inline-block;"></span>
+                                        Bloqueada
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Propiedades Físicas -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <label class="form-label text-uppercase text-secondary fw-semibold mb-2" style="font-size: 11px;">Forma</label>
+                                <div class="btn-group w-100 bg-dark p-1 rounded-3 border border-secondary border-opacity-50" role="group">
+                                    <button onclick="setTableShape('square')" id="shape-btn-square" class="btn btn-sm btn-dark border-0 py-1.5 rounded-2 active">Cuadrada</button>
+                                    <button onclick="setTableShape('round')" id="shape-btn-round" class="btn btn-sm btn-dark border-0 py-1.5 rounded-2 text-secondary">Redonda</button>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label text-uppercase text-secondary fw-semibold mb-2" style="font-size: 11px;">Sala / Zona</label>
+                                <select id="edit-table-zone" onchange="saveLiveChanges()" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-50 rounded-3" style="height: 38px;">
+                                    <option value="salon">Salón Principal</option>
+                                    <option value="terraza">Terraza Exterior</option>
+                                    <option value="barra">Barra de Bebidas</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Planificación / Próximas Reservas -->
+                        <div class="border-top border-secondary border-opacity-25 pt-4">
+                            <h4 class="text-uppercase text-light fw-bold mb-3 d-flex align-items-center gap-2" style="font-size: 11px;">
+                                <i class="fa-solid fa-calendar text-warning"></i> Reservas del Turno
+                            </h4>
+                            <div class="d-flex flex-column gap-2" id="sidebar-reservation-list">
+                                <!-- Datos de reserva simulados dinámicamente -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones de Acción en el pie del panel -->
+                <div class="p-4 border-top border-secondary border-opacity-25 bg-black bg-opacity-20 sticky-bottom">
+                    <button onclick="deleteSelectedTable()" id="btn-delete-table" class="btn btn-outline-danger w-100 py-2.5 rounded-3 fw-bold d-none">
+                        <i class="fa-solid fa-trash-can me-2"></i>Eliminar Mesa
+                    </button>
+                </div>
+            </aside>
+        </div>
+
+        <!-- BARRA DE ESTADÍSTICAS DEL DÍA (FOOTER) -->
+        <footer class="d-flex align-items-center justify-content-between px-4 border-top border-secondary border-opacity-25 bg-dark bg-opacity-40 flex-shrink-0" style="height: 64px;">
+            <!-- Leyenda de colores -->
+            <div class="d-flex align-items-center gap-4 text-nowrap overflow-x-auto">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="rounded-circle bg-success" style="width: 12px; height: 12px; display: inline-block;"></span>
+                    <span class="text-secondary small fw-medium">Disponible (<span id="lbl-count-disponibles">0</span>)</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="rounded-circle bg-danger" style="width: 12px; height: 12px; display: inline-block;"></span>
+                    <span class="text-secondary small fw-medium">Ocupada (<span id="lbl-count-ocupadas">0</span>)</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="rounded-circle bg-warning" style="width: 12px; height: 12px; display: inline-block;"></span>
+                    <span class="text-secondary small fw-medium">Reservada (<span id="lbl-count-reservadas">0</span>)</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="rounded-circle bg-secondary" style="width: 12px; height: 12px; display: inline-block;"></span>
+                    <span class="text-secondary small fw-medium">Bloqueada (<span id="lbl-count-mantenimiento">0</span>)</span>
+                </div>
+            </div>
+
+            <!-- KPIs Rápidos -->
+            <div class="d-flex gap-4 items-center">
+                <div class="d-none d-md-block">
+                    <span class="text-secondary text-uppercase" style="font-size: 10px;">Asientos totales:</span>
+                    <span class="text-white fw-bold ms-2 small" id="lbl-total-seats">0 pax</span>
+                </div>
+                <div>
+                    <span class="text-secondary text-uppercase" style="font-size: 10px;">Ocupación:</span>
+                    <span class="text-warning fw-extrabold ms-2 small h6 mb-0" id="lbl-occupancy-rate">0%</span>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Bootstrap 5 Bundle JS con Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- LOGICA DE COMPORTAMIENTO INTERACTIVO (JAVASCRIPT) -->
+    <script>
+        // BASE DE DATOS INICIAL DE MESAS (Estado local en memoria para el prototipo)
+        let tables = [
+            // Salón Principal
+            { id: 1, number: "M1", capacity: 4, shape: "square", status: "disponible", zone: "salon", x: 80, y: 80 },
+            { id: 2, number: "M2", capacity: 2, shape: "round", status: "ocupada", zone: "salon", x: 250, y: 80 },
+            { id: 3, number: "M3", capacity: 6, shape: "square", status: "reservada", zone: "salon", x: 420, y: 80 },
+            { id: 4, number: "M4", capacity: 4, shape: "square", status: "disponible", zone: "salon", x: 80, y: 220 },
+            { id: 5, number: "M5", capacity: 8, shape: "square", status: "mantenimiento", zone: "salon", x: 250, y: 220 },
+            { id: 6, number: "M6", capacity: 4, shape: "round", status: "disponible", zone: "salon", x: 420, y: 220 },
+            { id: 7, number: "M7", capacity: 2, shape: "round", status: "disponible", zone: "salon", x: 620, y: 80 },
+            { id: 8, number: "M8", capacity: 4, shape: "square", status: "reservada", zone: "salon", x: 620, y: 220 },
+            
+            // Terraza Exterior
+            { id: 9, number: "T1", capacity: 4, shape: "square", status: "disponible", zone: "terraza", x: 120, y: 150 },
+            { id: 10, number: "T2", capacity: 2, shape: "round", status: "reservada", zone: "terraza", x: 300, y: 150 },
+            { id: 11, number: "T3", capacity: 6, shape: "square", status: "disponible", zone: "terraza", x: 480, y: 150 },
+            { id: 12, number: "T4", capacity: 4, shape: "round", status: "ocupada", zone: "terraza", x: 660, y: 150 },
+
+            // Barra de Bebidas
+            { id: 13, number: "B1", capacity: 1, shape: "round", status: "ocupada", zone: "barra", x: 150, y: 180 },
+            { id: 14, number: "B2", capacity: 1, shape: "round", status: "disponible", zone: "barra", x: 280, y: 180 },
+            { id: 15, number: "B3", capacity: 1, shape: "round", status: "disponible", zone: "barra", x: 410, y: 180 },
+            { id: 16, number: "B4", capacity: 1, shape: "round", status: "ocupada", zone: "barra", x: 540, y: 180 }
+        ];
+
+        // Reservas Simuladas vinculadas a mesas
+        const dummyReservations = {
+            disponible: [],
+            mantenimiento: [],
+            ocupada: [
+                { id: "R-902", guest: "Familia García", time: "14:00", pax: 4, status: "Sentado" }
+            ],
+            reservada: [
+                { id: "R-501", guest: "Carlos Martínez", time: "14:30", pax: 4, status: "Pendiente" },
+                { id: "R-102", guest: "Laura Benítez", time: "21:00", pax: 2, status: "Tardío" }
+            ]
+        };
+
+        // Estado de la aplicación
+        let selectedTableId = null;
+        let activeZone = "salon";
+        let activeView = "map"; // map | list
+        let activeShift = "almuerzo";
+        let draggingElement = null;
+        let dragOffset = { x: 0, y: 0 };
+
+        // Al iniciar
+        window.addEventListener('DOMContentLoaded', () => {
+            renderActiveView();
+            updateDailyKPIs();
+        });
+
+        // Cambiar entre Sala/Terraza/Barra
+        function setZone(zoneName) {
+            activeZone = zoneName;
+            
+            // Actualizar interfaz visual de botones de pestañas
+            ['salon', 'terraza', 'barra'].forEach(z => {
+                const btn = document.getElementById(`zone-${z}`);
+                if (z === zoneName) {
+                    btn.className = "btn btn-sm btn-secondary active text-white fw-semibold rounded-2 py-2 px-3 border-0";
+                } else {
+                    btn.className = "btn btn-sm text-secondary hover-white fw-semibold rounded-2 py-2 px-3 border-0";
+                }
+            });
+
+            // Si cambiamos de sala, deseleccionar mesa actual
+            deselectTable();
+            renderActiveView();
+        }
+
+        // Cambiar de vista (Mapa <--> Lista)
+        function switchView(viewName) {
+            activeView = viewName;
+
+            const mapBtn = document.getElementById('view-map-btn');
+            const listBtn = document.getElementById('view-list-btn');
+            const mapView = document.getElementById('view-map');
+            const listView = document.getElementById('view-list');
+
+            if (viewName === 'map') {
+                mapBtn.className = "btn btn-sm btn-warning text-dark border-0 p-2 rounded-2";
+                listBtn.className = "btn btn-sm text-secondary hover-white border-0 p-2 rounded-2";
+                mapView.classList.remove('d-none');
+                listView.classList.add('d-none');
+            } else {
+                listBtn.className = "btn btn-sm btn-warning text-dark border-0 p-2 rounded-2";
+                mapBtn.className = "btn btn-sm text-secondary hover-white border-0 p-2 rounded-2";
+                listView.classList.remove('d-none');
+                mapView.classList.add('d-none');
+            }
+            renderActiveView();
+        }
+
+        // Cambiar de Turno (Almuerzo / Cena)
+        function setShift(shiftName) {
+            activeShift = shiftName;
+            const lunchBtn = document.getElementById('btn-lunch');
+            const dinnerBtn = document.getElementById('btn-dinner');
+            const timeLabel = document.getElementById('current-time');
+
+            if (shiftName === 'almuerzo') {
+                lunchBtn.className = "btn btn-sm btn-warning text-dark fw-semibold py-1 px-3 rounded-2";
+                dinnerBtn.className = "btn btn-sm text-secondary hover-white py-1 px-3 rounded-2 border-0";
+                timeLabel.innerText = "Turno actual: 13:00 - 16:30";
+            } else {
+                dinnerBtn.className = "btn btn-sm btn-warning text-dark fw-semibold py-1 px-3 rounded-2";
+                lunchBtn.className = "btn btn-sm text-secondary hover-white py-1 px-3 rounded-2 border-0";
+                timeLabel.innerText = "Turno actual: 20:00 - 23:45";
+            }
+        }
+
+        // Renderizado inteligente
+        function renderActiveView() {
+            if (activeView === 'map') {
+                renderFloorplan();
+            } else {
+                renderTableList();
+            }
+        }
+
+        // RENDERIZADOR DEL PLANO FÍSICO (Floorplan Map)
+        function renderFloorplan() {
+            const container = document.getElementById('interactive-map');
+            container.innerHTML = ''; // Limpiar contenedor de mapa
+
+            // Filtrar mesas que corresponden a la zona actual
+            const zoneTables = tables.filter(t => t.zone === activeZone);
+
+            zoneTables.forEach(table => {
+                // Crear estructura visual de la mesa
+                const tableEl = document.createElement('div');
+                tableEl.id = `map-table-${table.id}`;
+                tableEl.className = `position-absolute table-shadow cursor-grab transition-state d-flex flex-column align-items-center justify-content-center p-2 border border-2 select-none `;
+                
+                // Aplicar estilo de forma (Cuadrada o Redonda)
+                if (table.shape === 'round') {
+                    tableEl.classList.add('rounded-circle');
+                } else {
+                    tableEl.classList.add('rounded-4');
+                }
+
+                // Ajustar dimensión visual en función de la capacidad de pax
+                let sizeClass = 'table-size-md';
+                if (table.capacity <= 2) {
+                    sizeClass = 'table-size-sm';
+                } else if (table.capacity >= 6 && table.capacity < 8) {
+                    sizeClass = 'table-size-lg';
+                } else if (table.capacity >= 8) {
+                    sizeClass = 'table-size-xl';
+                }
+                tableEl.classList.add(sizeClass);
+
+                // Definir colores y estados usando nuestras clases personalizadas
+                let colorClass = `status-${table.status}`;
+
+                // Si está seleccionada, añadir borde y clase de realce
+                if (table.id === selectedTableId) {
+                    tableEl.classList.add('table-selected-ring');
+                }
+
+                tableEl.classList.add(colorClass);
+                tableEl.style.left = `${table.x}px`;
+                tableEl.style.top = `${table.y}px`;
+
+                // Añadir sillas alrededor de la mesa para mayor valor visual
+                let chairsHTML = '';
+                for(let i = 1; i <= table.capacity; i++) {
+                    chairsHTML += `<span class="d-inline-block rounded-circle bg-current opacity-75 mx-0.5" style="width: 6px; height: 6px;"></span>`;
+                }
+
+                tableEl.innerHTML = `
+                    <div class="fw-bolder tracking-wider lh-1 mb-1 text-white">${table.number}</div>
+                    <div class="small fw-semibold opacity-75 lh-1 mb-1.5" style="font-size: 10px;">${table.capacity} Pax</div>
+                    <div class="d-flex align-items-center justify-content-center">${chairsHTML}</div>
+                `;
+
+                // Eventos de selección
+                tableEl.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectTable(table.id);
+                });
+
+                // Implementación de arrastrar y soltar física (Drag and Drop)
+                tableEl.addEventListener('mousedown', (e) => {
+                    if (e.button !== 0) return; // Solo arrastrar con clic izquierdo
+                    draggingElement = table;
+                    const rect = tableEl.getBoundingClientRect();
+                    
+                    dragOffset.x = e.clientX - rect.left;
+                    dragOffset.y = e.clientY - rect.top;
+                    
+                    tableEl.classList.remove('transition-state');
+                    tableEl.className = tableEl.className.replace('cursor-grab', 'cursor-grabbing');
+                });
+
+                container.appendChild(tableEl);
+            });
+        }
+
+        // Manejador global del arrastre (Drag & Drop de mesas en el plano)
+        document.addEventListener('mousemove', (e) => {
+            if (!draggingElement) return;
+
+            const floorContainer = document.getElementById('floor-container');
+            const containerRect = floorContainer.getBoundingClientRect();
+            
+            // Calcular posiciones locales dentro del plano relativizado
+            let newX = e.clientX - containerRect.left - dragOffset.x;
+            let newY = e.clientY - containerRect.top - dragOffset.y;
+
+            // Limitar dentro del contenedor del restaurante (bordes)
+            const tableEl = document.getElementById(`map-table-${draggingElement.id}`);
+            const tableWidth = tableEl.offsetWidth;
+            const tableHeight = tableEl.offsetHeight;
+
+            newX = Math.max(0, Math.min(newX, containerRect.width - tableWidth));
+            newY = Math.max(0, Math.min(newY, containerRect.height - tableHeight));
+
+            // Snap a rejilla (10px de precisión opcional para alineación limpia)
+            newX = Math.round(newX / 10) * 10;
+            newY = Math.round(newY / 10) * 10;
+
+            // Actualizar modelo de base de datos local
+            draggingElement.x = newX;
+            draggingElement.y = newY;
+
+            // Reflejar en la UI en caliente
+            tableEl.style.left = `${newX}px`;
+            tableEl.style.top = `${newY}px`;
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (draggingElement) {
+                const tableEl = document.getElementById(`map-table-${draggingElement.id}`);
+                if (tableEl) {
+                    tableEl.classList.add('transition-state');
+                    tableEl.className = tableEl.className.replace('cursor-grabbing', 'cursor-grab');
+                }
+                draggingElement = null;
+            }
+        });
+
+        // FILTRADO DE LA LISTA / TABLA DE CONTROL
+        function filterTables() {
+            renderActiveView();
+        }
+
+        // GENERACIÓN DE LA VISTA EN LISTA
+        function renderTableList() {
+            const tbody = document.getElementById('list-tables-body');
+            tbody.innerHTML = '';
+
+            const statusFilter = document.getElementById('filter-status').value;
+
+            // Filtrar mesas según la zona activa y el buscador de estados
+            let filtered = tables.filter(t => t.zone === activeZone);
+            if (statusFilter !== 'todos') {
+                filtered = filtered.filter(t => t.status === statusFilter);
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-5 text-center text-secondary font-medium">
+                            <i class="fa-solid fa-triangle-exclamation fs-3 mb-3 d-block text-warning"></i>
+                            No se encontraron mesas que coincidan con los filtros.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filtered.forEach(table => {
+                let statusBadge = "";
+                if (table.status === 'disponible') {
+                    statusBadge = `<span class="badge d-inline-flex align-items-center gap-1.5 bg-success bg-opacity-10 text-success border border-success border-opacity-25 py-1 px-2 rounded-pill"><span class="rounded-circle bg-success" style="width: 6px; height: 6px;"></span>Disponible</span>`;
+                } else if (table.status === 'ocupada') {
+                    statusBadge = `<span class="badge d-inline-flex align-items-center gap-1.5 bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 py-1 px-2 rounded-pill"><span class="rounded-circle bg-danger" style="width: 6px; height: 6px;"></span>Ocupada</span>`;
+                } else if (table.status === 'reservada') {
+                    statusBadge = `<span class="badge d-inline-flex align-items-center gap-1.5 bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 py-1 px-2 rounded-pill"><span class="rounded-circle bg-warning" style="width: 6px; height: 6px;"></span>Reservada</span>`;
+                } else {
+                    statusBadge = `<span class="badge d-inline-flex align-items-center gap-1.5 bg-secondary bg-opacity-15 text-secondary border border-secondary border-opacity-25 py-1 px-2 rounded-pill"><span class="rounded-circle bg-secondary" style="width: 6px; height: 6px;"></span>Bloqueada</span>`;
+                }
+
+                const isSelected = table.id === selectedTableId;
+                const rowClass = isSelected ? "bg-warning bg-opacity-10 text-white" : "text-light";
+
+                const tr = document.createElement('tr');
+                tr.className = `${rowClass} transition cursor-pointer`;
+                tr.onclick = () => selectTable(table.id);
+                tr.innerHTML = `
+                    <td class="py-3 px-4 fw-bold text-white">${table.number}</td>
+                    <td class="py-3 px-4 text-capitalize">${table.zone}</td>
+                    <td class="py-3 px-4 fw-semibold">${table.capacity} pax</td>
+                    <td class="py-3 px-4 text-capitalize">${table.shape === 'round' ? 'Redonda' : 'Cuadrada'}</td>
+                    <td class="py-3 px-4">${statusBadge}</td>
+                    <td class="py-3 px-4 text-end">
+                        <button onclick="selectTable(${table.id})" class="btn btn-sm btn-link p-1 text-secondary hover-white">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ACCIÓN: SELECCIONAR MESA (Carga datos en la barra lateral derecha)
+        function selectTable(id) {
+            selectedTableId = id;
+            const table = tables.find(t => t.id === id);
+
+            // Resaltar mesa en plano y lista
+            renderActiveView();
+
+            // Intercambiar visibilidad del sidebar (Empty State vs Formulario)
+            document.getElementById('empty-state-sidebar').classList.add('d-none');
+            document.getElementById('editor-form-sidebar').classList.remove('d-none');
+            document.getElementById('btn-delete-table').classList.remove('d-none');
+
+            // Cargar los campos del formulario
+            document.getElementById('edit-table-number').value = table.number;
+            document.getElementById('edit-table-capacity').value = table.capacity;
+            document.getElementById('edit-table-zone').value = table.zone;
+
+            // Actualizar botones de estado de la mesa en el sidebar
+            updateStatusButtonsInSidebar(table.status);
+
+            // Actualizar botones de forma de la mesa en el sidebar
+            updateShapeButtonsInSidebar(table.shape);
+
+            // Cargar historial de reservas simuladas correspondientes al estado
+            const reservationContainer = document.getElementById('sidebar-reservation-list');
+            reservationContainer.innerHTML = '';
+
+            const listReservations = dummyReservations[table.status] || [];
+            if (listReservations.length === 0) {
+                reservationContainer.innerHTML = `
+                    <div class="p-3 bg-dark bg-opacity-25 border border-secondary border-opacity-25 rounded-3 text-center text-secondary small">
+                        No hay reservas agendadas hoy.
+                    </div>
+                `;
+            } else {
+                listReservations.forEach(res => {
+                    let pillClass = "bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25";
+                    if(res.status === "Sentado") pillClass = "bg-success bg-opacity-10 text-success border border-success border-opacity-25";
+
+                    reservationContainer.innerHTML += `
+                        <div class="p-3 bg-dark bg-opacity-40 border border-secondary border-opacity-25 rounded-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="small fw-bold text-white mb-1">${res.guest}</h5>
+                                <div class="d-flex align-items-center gap-2 text-secondary" style="font-size: 10px;">
+                                    <span><i class="fa-solid fa-clock me-1"></i>${res.time}</span>
+                                    <span>•</span>
+                                    <span>${res.pax} Pax</span>
+                                </div>
+                            </div>
+                            <span class="badge rounded fw-bold py-1 px-2 ${pillClass}" style="font-size: 9px;">${res.status}</span>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        // Deseleccionar todo
+        function deselectTable() {
+            selectedTableId = null;
+            document.getElementById('empty-state-sidebar').classList.remove('d-none');
+            document.getElementById('editor-form-sidebar').classList.add('d-none');
+            document.getElementById('btn-delete-table').classList.add('d-none');
+            renderActiveView();
+        }
+
+        // ACCIÓN: EDITAR ESTADO DESDE EL SIDEBAR
+        function setTableStatus(status) {
+            if (!selectedTableId) return;
+            const table = tables.find(t => t.id === selectedTableId);
+            table.status = status;
+            
+            updateStatusButtonsInSidebar(status);
+            renderActiveView();
+            updateDailyKPIs();
+
+            // Recargar datos dinámicos de reservas que corresponden al estado
+            selectTable(selectedTableId);
+        }
+
+        function updateStatusButtonsInSidebar(status) {
+            const btns = {
+                disponible: document.getElementById('status-btn-disponible'),
+                ocupada: document.getElementById('status-btn-ocupada'),
+                reservada: document.getElementById('status-btn-reservada'),
+                mantenimiento: document.getElementById('status-btn-mantenimiento')
+            };
+
+            // Estructurar el estilo de activo / inactivo usando Bootstrap 5
+            Object.keys(btns).forEach(key => {
+                if (key === status) {
+                    let activeStyles = "";
+                    if (key === 'disponible') activeStyles = "btn-success bg-success bg-opacity-10 border-success border-opacity-50 text-success";
+                    if (key === 'ocupada') activeStyles = "btn-danger bg-danger bg-opacity-10 border-danger border-opacity-50 text-danger";
+                    if (key === 'reservada') activeStyles = "btn-warning bg-warning bg-opacity-10 border-warning border-opacity-50 text-warning";
+                    if (key === 'mantenimiento') activeStyles = "btn-secondary bg-secondary bg-opacity-10 border-secondary border-opacity-50 text-secondary";
+                    btns[key].className = `btn w-100 rounded-3 text-start py-2.5 px-3 d-flex align-items-center gap-2 small border fw-semibold ${activeStyles}`;
+                } else {
+                    btns[key].className = "btn btn-dark w-100 border-secondary border-opacity-25 rounded-3 text-start py-2.5 px-3 d-flex align-items-center gap-2 small text-secondary hover-white hover-bg-dark";
+                }
+            });
+        }
+
+        // ACCIÓN: AJUSTAR CAPACIDAD DE MESA DESDE SIDEBAR
+        function adjustCapacity(amount) {
+            if (!selectedTableId) return;
+            const table = tables.find(t => t.id === selectedTableId);
+            
+            const newCap = table.capacity + amount;
+            if (newCap >= 1 && newCap <= 12) {
+                table.capacity = newCap;
+                document.getElementById('edit-table-capacity').value = newCap;
+                renderActiveView();
+                updateDailyKPIs();
+            }
+        }
+
+        // ACCIÓN: EDITAR FORMA DE LA MESA (Redonda / Cuadrada)
+        function setTableShape(shape) {
+            if (!selectedTableId) return;
+            const table = tables.find(t => t.id === selectedTableId);
+            table.shape = shape;
+            
+            updateShapeButtonsInSidebar(shape);
+            renderActiveView();
+        }
+
+        function updateShapeButtonsInSidebar(shape) {
+            const btnSquare = document.getElementById('shape-btn-square');
+            const btnRound = document.getElementById('shape-btn-round');
+
+            if (shape === 'square') {
+                btnSquare.className = "btn btn-sm btn-secondary border-0 py-1.5 rounded-2 active text-white fw-semibold";
+                btnRound.className = "btn btn-sm btn-dark border-0 py-1.5 rounded-2 text-secondary hover-white";
+            } else {
+                btnRound.className = "btn btn-sm btn-secondary border-0 py-1.5 rounded-2 active text-white fw-semibold";
+                btnSquare.className = "btn btn-sm btn-dark border-0 py-1.5 rounded-2 text-secondary hover-white";
+            }
+        }
+
+        // ACCIÓN: GUARDADO SÍNCRONO AL ESCRIBIR EN INPUTS
+        function saveLiveChanges() {
+            if (!selectedTableId) return;
+            const table = tables.find(t => t.id === selectedTableId);
+            
+            // Etiqueta número
+            table.number = document.getElementById('edit-table-number').value.trim() || table.id.toString();
+            
+            // Zona/Sala física
+            const prevZone = table.zone;
+            const newZone = document.getElementById('edit-table-zone').value;
+            table.zone = newZone;
+
+            // Forzar renderizado y refrescar
+            renderActiveView();
+        }
+
+        // ACCIÓN: GENERAR UNA NUEVA MESA AL SISTEMA (Añadir Mesa)
+        function addNewTable() {
+            const nextId = tables.length > 0 ? Math.max(...tables.map(t => t.id)) + 1 : 1;
+            
+            // Crear mesa por defecto según la zona actual
+            let letter = "M";
+            if (activeZone === 'terraza') letter = "T";
+            if (activeZone === 'barra') letter = "B";
+
+            const newTable = {
+                id: nextId,
+                number: `${letter}${nextId}`,
+                capacity: activeZone === 'barra' ? 1 : 4,
+                shape: activeZone === 'barra' ? "round" : "square",
+                status: "disponible",
+                zone: activeZone,
+                x: 150 + (Math.random() * 80), // Posición inicial semi-aleatoria
+                y: 150 + (Math.random() * 80)
+            };
+
+            tables.push(newTable);
+            renderActiveView();
+            updateDailyKPIs();
+            
+            // Auto seleccionar la nueva mesa para editarla rápidamente
+            selectTable(newTable.id);
+        }
+
+        // ACCIÓN: ELIMINAR LA MESA SELECCIONADA
+        function deleteSelectedTable() {
+            if (!selectedTableId) return;
+            
+            if (confirm("¿Estás seguro de que deseas eliminar permanentemente esta mesa de la distribución?")) {
+                tables = tables.filter(t => t.id !== selectedTableId);
+                deselectTable();
+                updateDailyKPIs();
+            }
+        }
+
+        // CÁLCULO DE KPIS EN TIEMPO REAL (Lógica integrada en el frontend del prototipo)
+        function updateDailyKPIs() {
+            // Filtrar mesas correspondientes a la zona activa para calcular KPIs realistas
+            const zoneTables = tables.filter(t => t.zone === activeZone);
+
+            const countDisponible = zoneTables.filter(t => t.status === 'disponible').length;
+            const countOcupada = zoneTables.filter(t => t.status === 'ocupada').length;
+            const countReservada = zoneTables.filter(t => t.status === 'reservada').length;
+            const countMantenimiento = zoneTables.filter(t => t.status === 'mantenimiento').length;
+
+            // Reflejar contadores en footer
+            document.getElementById('lbl-count-disponibles').innerText = countDisponible;
+            document.getElementById('lbl-count-ocupadas').innerText = countOcupada;
+            document.getElementById('lbl-count-reservadas').innerText = countReservada;
+            document.getElementById('lbl-count-mantenimiento').innerText = countMantenimiento;
+
+            // Capacidad de asientos total
+            const totalSeats = zoneTables.reduce((sum, t) => sum + (t.status !== 'mantenimiento' ? t.capacity : 0), 0);
+            document.getElementById('lbl-total-seats').innerText = `${totalSeats} pax`;
+
+            // Calcular tasa de ocupación (Ocupadas / Total Operativas)
+            const operativas = zoneTables.filter(t => t.status !== 'mantenimiento').length;
+            const ocupadas = zoneTables.filter(t => t.status === 'ocupada').length;
+            const rate = operativas > 0 ? Math.round((ocupadas / operativas) * 100) : 0;
+            document.getElementById('lbl-occupancy-rate').innerText = `${rate}%`;
+        }
+    </script>
+</body>
+</html>
